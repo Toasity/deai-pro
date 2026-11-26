@@ -1,20 +1,32 @@
+import ast
+
+from optimizer.normalize.unwrap_main import unwrap_main
+
+# Order of stages important
+STAGES = {
+    "normalize": [unwrap_main],             # same shape for every pipeline
+    "optimize": [],                         # intra pipeline optimizations (later: CSE, caching)
+    "backend": [],                          # intra pipeline backend change (e.g. pandas -> polars)
+}
+
+
 class CodeOptimizer:
-    def __init__(self, lines):
-        # list of source lines, each keeping its trailing "\n"
-        self.lines = list(lines)
-        # names the pipeline expects to exist (pd, np, DataFrame, ...),
-        # merged into the exec namespace by the runner
-        self.globals = {}
+    """Parses the source code of a pipeline and applies the chosen rules, stage by stage"""
 
-    def pandas_to_polars(self):
-        for i, line in enumerate(self.lines):
-            stripped = line.strip()
-            if stripped.startswith(("import pandas", "from pandas")):
-                # self.lines[i] = (
-                #     stripped.replace("pandas", "polars").replace("pd", "pl") + "\n"
-                # )
-                pass
+    def __init__(self, names):
+        wanted = set(names)
+        # the chosen rules, in stage order
+        self.rules = []
+        for rules in STAGES.values():
+            for rule in rules:
+                if rule.__name__ in wanted:
+                    self.rules.append(rule)
+                    wanted.discard(rule.__name__)
+        if wanted:
+            raise ValueError(f"unknown rules {sorted(wanted)}")
 
-    def __call__(self):
-        self.pandas_to_polars()
-        return "".join(self.lines)
+    def __call__(self, source):
+        tree = ast.parse(source)
+        for rule in self.rules:
+            tree = rule(tree)
+        return ast.fix_missing_locations(tree)  # new nodes from the rules get line numbers

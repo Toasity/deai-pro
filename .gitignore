@@ -13,6 +13,7 @@ wheels/
 **/input
 **/results
 **/baselines
+**/ablations
 
 profiles
 libraries
