@@ -1,5 +1,6 @@
 import ast
 
+from optimizer.backend.xgboost_cuda import xgboost_cuda
 from optimizer.normalize.unwrap_main import unwrap_main
 from optimizer.optimize.n_jobs import n_jobs
 
@@ -7,7 +8,7 @@ from optimizer.optimize.n_jobs import n_jobs
 STAGES = {
     "normalize": [unwrap_main],             # same shape for every pipeline
     "optimize": [n_jobs],                   # intra pipeline optimizations (later: CSE, caching)
-    "backend": [],                          # intra pipeline backend change (e.g. pandas -> polars)
+    "backend": [xgboost_cuda],              # intra pipeline backend change (e.g. pandas -> polars)
 }
 
 
